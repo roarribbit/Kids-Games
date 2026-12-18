@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kids Games</title>
+<style>
+@font-face{font-family:'Baloo 2';font-weight:800;src:url(lily/fonts/baloo-800.woff2) format('woff2')}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#2b2140;color:#fff;font:17px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:28px 16px}
+h1{font:800 44px/1.05 'Baloo 2',system-ui;margin:0 0 20px}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;width:100%;max-width:720px}
+a.g{display:flex;align-items:center;gap:16px;padding:16px;border-radius:26px;color:#23180f;text-decoration:none;font:800 28px/1.1 'Baloo 2',system-ui}
+a.g img{width:84px;height:84px;border-radius:20px}
+.how{max-width:720px;margin-top:26px;background:rgba(255,255,255,.08);border-radius:18px;padding:16px 20px}
+.how h2{margin:0 0 6px;font-size:19px}.how ol{margin:0;padding-left:22px}
+</style></head><body>
+<h1>Kids Games</h1>
+<div class="pick">
+<a class="g" href="lincoln/" style="background:#ffd23f"><img src="lincoln/icon-180.png" alt="">Lincoln's Play House</a>
+<a class="g" href="lily/" style="background:#2fd39a"><img src="lily/icon-180.png" alt="">Lily's Play Park</a>
+</div>
+<div class="how"><h2>Put a game on an iPad so it works without WiFi</h2>
+<ol><li>On WiFi, open the kid's game in Safari and wait a few seconds.</li><li>Tap Share, then "Add to Home Screen".</li><li>Open it once from the new Home Screen icon. After that it works offline.</li></ol></div>
+<script>try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}</script>
+</body></html>
