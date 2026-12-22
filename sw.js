@@ -1,4 +1,4 @@
-const V='kids-games-8877cd532f';
+const V='kids-games-278a3655c7';
 const FILES=["./", "./lincoln/", "./lily/", "./index.html", "./lily/audio/lines.json", "./lily/audio/pack.mp3", "./lily/fonts/baloo-600.woff2", "./lily/fonts/baloo-800.woff2", "./lily/icon-180.png", "./lily/icon-192.png", "./lily/icon-512.png", "./lily/index.html", "./lily/manifest.webmanifest", "./lincoln/audio/lines.json", "./lincoln/audio/pack.mp3", "./lincoln/fonts/baloo-600.woff2", "./lincoln/fonts/baloo-800.woff2", "./lincoln/icon-180.png", "./lincoln/icon-192.png", "./lincoln/icon-512.png", "./lincoln/index.html", "./lincoln/manifest.webmanifest"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('kids-games-')&&k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

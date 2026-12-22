@@ -28,7 +28,30 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 @keyframes bob{50%{transform:translateY(-4%)}}
 @keyframes shake{25%{transform:translateX(-4%) rotate(-3deg)}75%{transform:translateX(4%) rotate(3deg)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+</style><style>
+.spy-top{position:absolute;top:max(14px,env(safe-area-inset-top));left:82px;right:12px;min-height:60px;display:flex;align-items:center;gap:10px;font-size:clamp(20px,5.5vw,30px);font-weight:800;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.18);line-height:1.1}
+.spy-say{width:52px;height:52px;border-radius:50%;background:#fff;font-size:26px;flex:none;box-shadow:0 4px 0 rgba(0,0,0,.12)}
+.spy-dots{display:flex;gap:6px;flex-wrap:wrap}.spy-dots i{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.5);border:3px solid #fff}.spy-dots i.on{background:#ffd23f}
+.spy-scene{position:absolute;left:8px;right:8px;top:84px;bottom:max(10px,env(safe-area-inset-bottom));border-radius:26px;background:#fff8e8;overflow:hidden}
+.spy-it{position:absolute;transform:translate(-50%,-50%) rotate(var(--r));line-height:1;border-radius:50%;padding:4px}
+.spy-it.found{background:rgba(255,210,63,.85);box-shadow:0 0 0 5px #ff4f8b;animation:grow .4s}
+.spy-it.no{animation:wig .4s}
+.fam-grid{position:absolute;inset:84px 10px 10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;align-content:start;overflow:auto;touch-action:pan-y;padding-bottom:20px}
+.fam-card{background:#fff;border-radius:26px;padding:8px;box-shadow:0 6px 0 rgba(0,0,0,.08)}
+.fam-pic{aspect-ratio:1;border-radius:20px;display:grid;place-items:center;font-size:76px;background:#ffeef6 center/cover no-repeat}
+.fam-card b{display:block;font-size:24px;text-align:center}
+.fam-zoom{position:fixed;left:50%;top:50%;width:min(80vw,70vh);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:40px;border:10px solid #fff;box-shadow:0 20px 60px rgba(0,0,0,.3);display:grid;place-items:center;font-size:min(50vw,45vh);background:#ffeef6 center/cover no-repeat;animation:grow .5s;z-index:22;pointer-events:none}
+.fam-ed{position:absolute;top:max(14px,env(safe-area-inset-top));right:12px;background:#fff;border-radius:20px;padding:8px 14px;font:600 15px system-ui;overflow:hidden;box-shadow:0 4px 0 rgba(0,0,0,.1);isolation:isolate}
+.fam-ed span{position:absolute;left:0;top:0;bottom:0;width:0;background:#ffd23f;z-index:-1}
+.fam-row{display:grid;grid-template-columns:80px minmax(0,1fr);gap:10px;padding:12px 0;border-top:2px solid #f2e6d6}
+.fam-row .fam-pic{font-size:40px;border-radius:16px}
+.fam-row input[type=text]{width:100%;font:16px system-ui;padding:9px 10px;border:2px solid #e3d4c0;border-radius:10px;margin-bottom:6px}
+.fam-note{margin:0 0 6px!important;font:14px system-ui;color:#6a5a4a}
+.fam-btns{display:flex;flex-wrap:wrap;gap:6px}
+.fam-b{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;background:#f4ead9;font:600 15px system-ui}
+.fam-b.del{background:#ffe0e0}.fam-b.main{background:#ff5a5f;color:#fff;font-size:18px}.fam-b input{display:none}
+</style>
+</head><body>
 
 <style>
 #home{position:fixed;inset:0;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 14px 14px;background:var(--sun)}
@@ -131,8 +154,11 @@ function loadClip(f){const key=String(f);if(VO.buf[key])return VO.buf[key];const
   const bytes=Array.isArray(f)?(PACK||(PACK=fetch('audio/pack.mp3').then(r=>{if(!r.ok)throw new Error('pack');return r.arrayBuffer()}))).then(ab=>ab.slice(f[0],f[0]+f[1])):fetch('audio/'+f).then(r=>{if(!r.ok)throw new Error('clip');return r.arrayBuffer()});
   const p=bytes.then(ab=>new Promise((res,rej)=>a.decodeAudioData(ab,res,rej)));VO.buf[key]=p;p.catch(()=>{delete VO.buf[key];if(Array.isArray(f))PACK=null});return p}
 function hush(){VO.n++;try{if(VO.src)VO.src.stop()}catch(e){}VO.src=null;if(hasTTS)try{speechSynthesis.cancel()}catch(e){}}
-function say(t){if(!t)return;hush();const id=VO.n,f=VO.map[t],a=ac();if(!f||!a){tts(t);return}
-  loadClip(f).then(b=>{if(id!==VO.n)return;const s=a.createBufferSource(),g=a.createGain();g.gain.value=1.1;s.buffer=b;s.connect(g).connect(a.destination);s.start();VO.src=s}).catch(()=>{if(id===VO.n)tts(t)})}
+function say(t,who){if(!t)return;hush();const id=VO.n,a=ac(),list=(Array.isArray(t)?t:[t]).map(x=>({k:(who?who+'|':'')+x,x}));
+  const fall=i=>tts(list.slice(i).map(o=>o.x).join(' '));
+  const play=i=>{if(i>=list.length||id!==VO.n)return;const f=VO.map[list[i].k];if(!f||!a){fall(i);return}
+    loadClip(f).then(b=>{if(id!==VO.n)return;const s=a.createBufferSource(),g=a.createGain();g.gain.value=1.1;s.buffer=b;s.connect(g).connect(a.destination);s.onended=()=>{if(VO.src===s){VO.src=null;play(i+1)}};s.start();VO.src=s}).catch(()=>{if(id===VO.n)fall(i)})};
+  play(0)}
 /* ---------- helpers ---------- */
 let clean=[];
 const on=(el,ev,fn,o)=>{el.addEventListener(ev,fn,o);clean.push(()=>el.removeEventListener(ev,fn,o))};
@@ -161,9 +187,251 @@ const peekLine=a=>"Peekaboo! It's "+a[1]+'! '+a[2];
 const BUBSAY=['Pop! Hello!','You found a friend!','Wheee!'];
 const WASHV=[['🚒','fire truck'],['🚜','tractor'],['🚗','car'],['🚌','bus'],['🐕','Sudo'],['🚂','train'],['🛻','truck']];
 const washLine=v=>v[1]==='Sudo'?'Oh no! Sudo got all muddy! Scrub scrub!':'Oh no! The '+v[1]+' is so muddy! Scrub scrub!';
-function LINES(){return [...TOYS.map(t=>t[1]),...YUM,'Burp! Excuse me!',...PEEK.map(peekLine),'Hide again!',...BUBSAY,...WASHV.map(washLine),'Sparkly clean! Great job, Lincoln!',...DEF_FAM.map(p=>p.say),...GAMES.map(g=>g.intro).filter(Boolean),"Lincoln's Play House!"]}
-window.LINES=()=>LINES();
+function LINES(){return [...TOYS.map(t=>t[1]),...YUM,'Burp! Excuse me!',...PEEK.map(peekLine),'Hide again!',...BUBSAY,...WASHV.map(washLine),'Sparkly clean! Great job, Lincoln!',...SPY_LINES(),'Who is that? Tap a picture!',...GAMES.map(g=>g.intro).filter(Boolean),"Lincoln's Play House!"]}
+window.LINES=()=>[...new Set([...LINES(),...FAM_LINES(FAMB)])];
 
+/* ================= shared: I Spy (100 challenges) ================= */
+const SPY_ITEMS=`🐶|dog|-|animal pet
+🐱|cat|-|animal pet
+🐰|bunny|-|animal pet
+🐹|hamster|-|animal pet
+🐈‍⬛|black cat|black|animal pet
+🐻|bear|brown|animal zoo
+🐼|panda|-|animal zoo
+🐨|koala|-|animal zoo
+🐯|tiger|orange|animal zoo
+🦁|lion|-|animal zoo
+🐵|monkey|brown|animal zoo
+🐘|elephant|-|animal zoo
+🦒|giraffe|-|animal zoo
+🦓|zebra|-|animal zoo
+🦘|kangaroo|brown|animal zoo
+🐊|crocodile|green|animal zoo
+🦊|fox|orange|animal
+🐮|cow|-|animal farm
+🐷|pig|pink|animal farm
+🐔|chicken|-|animal farm bird
+🐥|chick|yellow|animal farm bird
+🦆|duck|-|animal farm bird fly
+🐴|horse|brown|animal farm
+🐑|sheep|white|animal farm
+🐐|goat|-|animal farm
+🐧|penguin|-|animal bird
+🦉|owl|brown|animal bird fly
+🦅|eagle|brown|animal bird fly
+🦩|flamingo|pink|animal bird fly
+🦜|parrot|-|animal bird fly
+🦢|swan|white|animal bird fly
+🐝|bee|yellow|animal bug fly
+🐛|caterpillar|green|animal bug
+🦋|butterfly|blue|animal bug fly
+🐌|snail|-|animal bug
+🐞|ladybug|red|animal bug fly
+🐜|ant|-|animal bug
+🕷️|spider|black|animal bug
+🐸|frog|green|animal
+🐢|turtle|green|animal
+🐍|snake|green|animal
+🦖|dinosaur|green|animal
+🐿️|chipmunk|brown|animal
+🦔|hedgehog|brown|animal
+🦄|unicorn|-|animal
+🐙|octopus|-|animal sea
+🦀|crab|red|animal sea
+🐳|whale|blue|animal sea
+🐬|dolphin|blue|animal sea
+🐟|fish|blue|animal sea
+🐠|tropical fish|-|animal sea
+🦈|shark|-|animal sea
+🍎|apple|red|food fruit
+🍓|strawberry|red|food fruit
+🍒|cherries|red|food fruit pl
+🍉|watermelon|-|food fruit
+🍌|banana|yellow|food fruit
+🍋|lemon|yellow|food fruit
+🍍|pineapple|-|food fruit
+🍇|grapes|purple|food fruit pl
+🍑|peach|orange|food fruit
+🍊|orange|orange|food fruit
+🍐|pear|green|food fruit
+🍏|green apple|green|food fruit
+🥝|kiwi|green|food fruit
+🫐|blueberries|blue|food fruit pl
+🥥|coconut|brown|food fruit
+🥕|carrot|orange|food veg
+🥦|broccoli|green|food veg
+🌽|corn|yellow|food veg
+🍆|eggplant|purple|food veg
+🥒|cucumber|green|food veg
+🥔|potato|brown|food veg
+🍅|tomato|red|food
+🍞|bread|brown|food
+🧀|cheese|yellow|food
+🥚|egg|white|food
+🍕|pizza|-|food
+🍔|hamburger|-|food
+🌭|hot dog|-|food
+🍪|cookie|brown|food sweet
+🍩|donut|-|food sweet
+🧁|cupcake|-|food sweet
+🍰|cake|-|food sweet
+🍦|ice cream|-|food sweet
+🍭|lollipop|-|food sweet
+🍬|candy|-|food sweet
+🍫|chocolate bar|brown|food sweet
+🍿|popcorn|-|food
+🚗|car|red|go
+🚕|taxi|yellow|go
+🚌|bus|-|go
+🚓|police car|-|go
+🚑|ambulance|white|go
+🚒|fire truck|red|go
+🚜|tractor|-|go
+🚲|bike|-|go
+🛴|scooter|-|go
+🚂|train|-|go
+✈️|airplane|-|go fly
+🚁|helicopter|-|go fly
+🚀|rocket|-|go fly
+⛵|sailboat|-|go
+🛸|flying saucer|-|go fly
+☀️|sun|yellow|sky
+🌙|moon|yellow|sky
+⭐|star|yellow|sky
+☁️|cloud|white|sky
+🌈|rainbow|-|sky
+⚡|lightning|yellow|sky
+❄️|snowflake|-|sky
+🌻|sunflower|yellow|plant
+🌹|rose|red|plant
+🌷|tulip|pink|plant
+🌸|pink flower|pink|plant
+🌲|tree|green|plant
+🌵|cactus|green|plant
+🍀|clover|green|plant
+🍄|mushroom|red|
+⚽|soccer ball|-|ball toy
+🏀|basketball|orange|ball toy
+🏈|football|brown|ball toy
+⚾|baseball|white|ball toy
+🎱|eight ball|black|ball
+🎈|balloon|red|toy fly
+🧸|teddy bear|brown|toy
+🪀|yo-yo|-|toy
+🪁|kite|-|toy fly
+🎁|present|-|toy
+🥁|drum|-|music
+🎸|guitar|-|music
+🎹|piano|-|music
+🎺|trumpet|-|music
+🎻|violin|brown|music
+👕|shirt|blue|clothes
+👗|dress|-|clothes
+👖|jeans|blue|clothes pl
+🧢|cap|blue|clothes
+👟|sneaker|-|clothes
+🧦|socks|-|clothes pl
+🎩|top hat|black|clothes
+👑|crown|yellow|clothes
+☂️|umbrella|purple|
+🔮|crystal ball|purple|
+💧|water drop|blue|
+⛄|snowman|white|
+❤️|red heart|red|
+💛|yellow heart|yellow|
+💚|green heart|green|
+💙|blue heart|blue|
+💜|purple heart|purple|
+🧡|orange heart|orange|
+🩷|pink heart|pink|
+🤎|brown heart|brown|
+🖤|black heart|black|
+🤍|white heart|white|`.split('\n').map(l=>{const [e,n,c,t]=l.split('|');return{e,n,c:c==='-'?null:c,t:(t||'').split(' ').filter(Boolean)}});
+const sHas=(it,k)=>it.t.includes(k);
+const sArt=n=>/^(umbrella|[aeio])/i.test(n)?'an':'a';
+const sCap=n=>n[0].toUpperCase()+n.slice(1);
+const sNoun=n=>{const it=SPY_ITEMS.find(x=>x.n===n);return it&&sHas(it,'pl')?'some '+n:sArt(n)+' '+n};
+const NUMW=['zero','one','two','three','four','five'];
+const KINDS={animal:['animals',it=>!sHas(it,'animal'),[3,4,5]],farm:['farm animals',it=>!sHas(it,'farm')&&!sHas(it,'pet')&&it.n!=='unicorn',[2,3]],zoo:['zoo animals',it=>!sHas(it,'animal')||sHas(it,'farm')||sHas(it,'pet'),[2,3]],
+  sea:['sea animals',it=>!sHas(it,'sea')&&!['turtle','penguin','duck','swan','frog','crocodile','flamingo'].includes(it.n),[2,3]],bug:['bugs',it=>!sHas(it,'bug'),[2,3]],bird:['birds',it=>!sHas(it,'bird'),[2,3]],
+  pet:['pets',it=>!sHas(it,'animal')||sHas(it,'zoo')||(sHas(it,'sea')&&!/fish/.test(it.n)),[2,3]],food:['things to eat',it=>!sHas(it,'food')&&it.n!=='mushroom',[3,4,5]],fruit:['fruits',it=>!sHas(it,'fruit')&&it.n!=='tomato',[2,3,4]],
+  veg:['vegetables',it=>!sHas(it,'veg')&&!['tomato','mushroom'].includes(it.n),[2,3]],sweet:['sweet treats',it=>!sHas(it,'sweet')&&!sHas(it,'fruit'),[2,3]],go:['things that go',it=>!sHas(it,'go'),[2,3,4]],
+  fly:['things that fly',it=>!sHas(it,'fly')&&!sHas(it,'bird')&&!sHas(it,'bug')&&!sHas(it,'sky'),[2,3]],sky:['things in the sky',it=>!sHas(it,'sky')&&!sHas(it,'fly')&&!sHas(it,'bird'),[2,3]],
+  plant:['plants and flowers',it=>!sHas(it,'plant')&&!sHas(it,'fruit')&&!sHas(it,'veg')&&it.n!=='mushroom',[2,3]],ball:['balls',it=>!sHas(it,'ball')&&it.n!=='crystal ball',[2,3]],
+  toy:['toys',it=>!sHas(it,'toy')&&!sHas(it,'ball')&&!sHas(it,'music')&&it.n!=='unicorn',[2,3]],music:['things that make music',it=>!sHas(it,'music'),[2,3]],clothes:['things you can wear',it=>!sHas(it,'clothes')&&it.n!=='umbrella',[2,3]]};
+const COLORS={red:[2,3,4],yellow:[2,3,4],green:[2,3,4],blue:[2,3,4],orange:[2,3],purple:[2,3],pink:[2,3],brown:[2,3,4],white:[2,3],black:[2,3]};
+const COMBOS=[['red','fruit','red fruits'],['green','animal','green animals'],['yellow','food','yellow foods'],['brown','animal','brown animals'],['green','fruit','green fruits'],['green','veg','green vegetables'],['blue','sea','blue sea animals'],['yellow','sky','yellow things in the sky'],['red','go','red things that go'],['orange','food','orange foods'],['purple','food','purple foods'],['pink','animal','pink animals'],['white','animal','white animals']];
+const SINGLES=['cow','elephant','giraffe','penguin','octopus','unicorn','dinosaur','rocket','fire truck','rainbow','banana','pizza','cupcake','teddy bear','drum','butterfly','snowman','crown','tractor','owl'];
+const SPY_CH=(()=>{const C=[];const mk=(label,k,test,ok)=>C.push({k,test,ok,show:k===1?'Find the '+label+'!':'Find '+k+' '+label+'!',say:k===1?'Can you find the '+label+'?':'Can you find '+NUMW[k]+' '+label+'?'});
+  for(const [c,ks] of Object.entries(COLORS))ks.forEach(k=>mk(c+' things',k,it=>it.c===c,it=>it.c&&it.c!==c));
+  for(const [kd,[label,ok,ks]] of Object.entries(KINDS))ks.forEach(k=>mk(label,k,it=>sHas(it,kd),ok));
+  COMBOS.forEach(([c,kd,label])=>{const test=it=>it.c===c&&sHas(it,kd);const n=SPY_ITEMS.filter(test).length;mk(label,Math.min(3,n),test,it=>!test(it)&&!(sHas(it,kd)&&!it.c)&&it.n!=='tomato'&&KINDS[kd][1](it)||(!test(it)&&it.c&&it.c!==c))});
+  SINGLES.forEach(n=>mk(n,1,it=>it.n===n,it=>it.n!==n));return C})();
+function SPY_LINES(){const L=[];SPY_CH.forEach(c=>L.push(c.say));SPY_ITEMS.forEach(it=>L.push(sCap(it.n)+'!',"That's "+sNoun(it.n)+'.'));L.push('Keep looking!','You found it!','You found them all!','One more!','Two more!','Three more!','Four more!');return L}
+function makeSpy(o){return{id:'spy',name:'I Spy',icon:'🔍',bg:'#3ec1ff',intro:'',run(s){
+  let round=0,ch,found=0,all=[];
+  const sd={ding(){tone(880,.4,'sine',.25);tone(1320,.45,'sine',.15,0,.08)},boop(){tone(300,.15,'sine',.2,220)}};
+  function next(){let d=store.get(o.key,null);if(!d||d.n!==SPY_CH.length||!Array.isArray(d.order)){d={n:SPY_CH.length,order:[...SPY_CH.keys()].sort(()=>Math.random()-.5),pos:0}}
+    if(d.pos>=d.order.length){d.order=[...SPY_CH.keys()].sort(()=>Math.random()-.5);d.pos=0}const c=SPY_CH[d.order[d.pos++]];store.set(o.key,d);return c}
+  function go(){round++;found=0;ch=next();
+    const targets=SPY_ITEMS.filter(ch.test).sort(()=>Math.random()-.5).slice(0,ch.k);
+    const nd=Math.min(o.base+round*2,o.max,30-ch.k);
+    const others=SPY_ITEMS.filter(it=>!ch.test(it)&&ch.ok(it)).sort(()=>Math.random()-.5).slice(0,nd);
+    all=[...targets.map(x=>({...x,hit:1})),...others].sort(()=>Math.random()-.5);
+    s.innerHTML=`<div class="spy-top"><button class="spy-say" aria-label="Hear it again">🔊</button><span>${esc(ch.show)}</span><span class="spy-dots">${'<i></i>'.repeat(ch.k)}</span></div><div class="spy-scene"></div>`;
+    const sc=s.querySelector('.spy-scene'),W=sc.clientWidth,H=sc.clientHeight,cols=W>H?6:5,rows=Math.ceil(30/cols),cw=W/cols,chh=H/rows,fs=Math.min(cw,chh)*.62;
+    const cells=[...Array(cols*rows).keys()].sort(()=>Math.random()-.5);
+    sc.innerHTML=all.map((it,i)=>{const c=cells[i],x=(c%cols+.5+R(-.18,.18))*cw,y=((c/cols|0)+.5+R(-.18,.18))*chh;return `<button class="spy-it" data-i="${i}" style="left:${x}px;top:${y}px;font-size:${fs}px;--r:${R(-18,18)}deg" aria-label="${esc(it.n)}">${it.e}</button>`}).join('');
+    say(ch.say)}
+  on(s,'pointerdown',e=>{if(e.target.closest('.spy-say')){say(ch.say);return}const b=e.target.closest('.spy-it');if(!b||b.classList.contains('found')||found>=ch.k)return;const it=all[b.dataset.i];
+    if(it.hit){b.classList.add('found');found++;s.querySelectorAll('.spy-dots i')[found-1].classList.add('on');sd.ding();burst(e.clientX,e.clientY,['⭐','✨'],6);const left=ch.k-found;
+      if(left)say([sCap(it.n)+'!',sCap(NUMW[left])+' more!']);
+      else{say([sCap(it.n)+'!',ch.k===1?'You found it!':'You found them all!']);SND.tada();if(o.award&&round%2===0)o.award();later(go,o.award&&round%2===0?4200:2800)}}
+    else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');sd.boop();say(["That's "+sNoun(it.n)+'.','Keep looking!'])}});
+  go();
+}}}
+
+/* ================= shared: My Family (30 voice lines each) ================= */
+function famDB(name){const dbp=new Promise((res,rej)=>{try{const r=indexedDB.open(name,1);r.onupgradeneeded=()=>r.result.createObjectStore('v');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});dbp.catch(()=>{});
+  const idb=(mode,fn)=>dbp.then(d=>new Promise((res,rej)=>{const t=d.transaction('v',mode),q=fn(t.objectStore('v'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}));
+  return{get:k=>idb('readonly',s=>s.get(k)).catch(()=>null),set:(k,b)=>idb('readwrite',s=>s.put(b,k)),del:k=>idb('readwrite',s=>s.delete(k)).catch(()=>{})}}
+function famShrink(file,max=360){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const s=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=max;c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,max,max);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.82))};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
+function FAM_LINES(bank){const L=[];for(const [id,ls] of Object.entries(bank))ls.forEach(t=>L.push(id+'|'+t));return L}
+function makeFam(o){const db=famDB(o.db);return{id:'fam',name:'My Family',icon:'👨‍👩‍👧‍👦',bg:'#ffc2dc',intro:o.intro||'',run(s){
+  let fam=store.get(o.key,null)||o.defs.map(p=>({...p}));const clips={},bags={};
+  const loadClips=()=>Promise.all(fam.map(p=>db.get(p.id).then(b=>{if(clips[p.id])URL.revokeObjectURL(clips[p.id].src);if(b){const a=new Audio(URL.createObjectURL(b));a.preload='auto';clips[p.id]=a}else delete clips[p.id]})));
+  clean.push(()=>Object.values(clips).forEach(a=>{a.pause();URL.revokeObjectURL(a.src)}));
+  const bg=p=>p.photo?`style="background-image:url('${p.photo}')"`:'';
+  const line=p=>{const ls=o.lines[p.id];if(!ls)return null;if(!bags[p.id]||!bags[p.id].length)bags[p.id]=[...ls].sort(()=>Math.random()-.5);return bags[p.id].pop()};
+  function holdEdit(b){let t,st;const bar=b.firstChild,stop=()=>{cancelAnimationFrame(t);bar.style.width=0};
+    b.addEventListener('pointerdown',()=>{st=performance.now();const f=n=>{const p=(n-st)/1500;bar.style.width=Math.min(100,p*100)+'%';if(p>=1){stop();editor()}else t=requestAnimationFrame(f)};t=requestAnimationFrame(f)});
+    ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop));b.addEventListener('keydown',e=>{if(e.key==='Enter')editor()})}
+  function draw(){s.innerHTML=`<button class="fam-ed" aria-label="Grown-ups: hold to edit"><span></span>✏️ Grown-ups: hold</button><div class="fam-grid">${fam.map((p,i)=>`<button class="fam-card" data-i="${i}"><div class="fam-pic" ${bg(p)}>${p.photo?'':esc(p.emoji||'🙂')}</div><b>${esc(p.name)}</b></button>`).join('')}</div>`;holdEdit(s.querySelector('.fam-ed'))}
+  on(s,'pointerdown',e=>{const c=e.target.closest('.fam-card');if(!c||s.querySelector('.ed'))return;const p=fam[c.dataset.i];replay(c,'jump');
+    s.querySelectorAll('.fam-zoom').forEach(z=>z.remove());const z=document.createElement('div');z.className='fam-zoom';if(p.photo)z.style.backgroundImage=`url('${p.photo}')`;else z.textContent=p.emoji||'🙂';s.appendChild(z);setTimeout(()=>z.remove(),1800);
+    const a=clips[p.id];if(a){hush();try{a.currentTime=0;a.play().catch(()=>{})}catch(_){}return}
+    const l=line(p);if(l)say(l,p.id);else say(p.say||('This is '+p.name+'!'))});
+  const save=()=>{if(!store.set(o.key,fam)){const m=s.querySelector('.msg');if(m)m.textContent='Storage is full; that photo could not be saved.'}};
+  function editor(){const ed=document.createElement('div');ed.className='ed';
+    const rows=()=>fam.map((p,i)=>`<div class="fam-row" data-i="${i}"><div class="fam-pic" ${bg(p)}>${p.photo?'':esc(p.emoji||'🙂')}</div><div><input type="text" id="fn-${esc(p.id)}" data-f="name" value="${esc(p.name)}" aria-label="Name">${o.lines[p.id]?`<p class="fam-note">Has 30 built-in voice lines${clips[p.id]?' (your voice clip plays instead)':''}</p>`:`<input type="text" id="fs-${esc(p.id)}" data-f="say" value="${esc(p.say||'')}" placeholder="Words to say out loud" aria-label="Words to say">`}<div class="fam-btns"><label class="fam-b">📷 Photo<input type="file" accept="image/*" data-f="photo"></label><label class="fam-b">🎤 Voice clip<input type="file" accept="audio/*" data-f="voice"></label>${clips[p.id]?'<button class="fam-b" data-a="test">▶ Play</button><button class="fam-b del" data-a="novoice">Use built-in lines</button>':''}<button class="fam-b del" data-a="del">Remove</button></div></div></div>`).join('');
+    const render=()=>{ed.innerHTML=`<h2>Family pictures</h2><p>Add a photo for each person. Each person says one of their built-in lines when tapped, or plays your own voice clip if you add one (record it in Voice Memos, save it to Files, then pick it here). Saved on this device only.</p><div class="msg"></div>${rows()}<div class="fam-btns" style="margin-top:14px"><button class="fam-b" data-a="add">＋ Add a person</button><button class="fam-b main" data-a="done">Done</button></div>`};
+    render();s.appendChild(ed);
+    ed.addEventListener('change',async e=>{const row=e.target.closest('.fam-row');if(!row)return;const p=fam[row.dataset.i],f=e.target.dataset.f;
+      if(f==='name'||f==='say'){p[f]=e.target.value;save();return}
+      const file=e.target.files&&e.target.files[0];if(!file)return;
+      if(f==='photo'){try{p.photo=await famShrink(file);save();render()}catch(_){ed.querySelector('.msg').textContent="That photo couldn't be opened. Try a JPEG or PNG."}}
+      if(f==='voice'){try{await db.set(p.id,file);await loadClips();render()}catch(_){ed.querySelector('.msg').textContent="That voice clip couldn't be saved."}}});
+    ed.addEventListener('click',async e=>{const a=e.target.closest('[data-a]');if(!a)return;const row=a.closest('.fam-row'),p=row&&fam[row.dataset.i];
+      if(a.dataset.a==='done'){ed.remove();draw()}
+      if(a.dataset.a==='add'){fam.push({id:'p'+Date.now(),name:'New person',say:'',emoji:'🙂'});save();render()}
+      if(a.dataset.a==='del'){db.del(p.id);fam.splice(row.dataset.i,1);save();render()}
+      if(a.dataset.a==='test'&&clips[p.id]){clips[p.id].currentTime=0;clips[p.id].play().catch(()=>{})}
+      if(a.dataset.a==='novoice'){await db.del(p.id);await loadClips();render()}});
+  }
+  draw();loadClips();if(o.intro2)say(o.intro2);
+}}}
+
+const FAMB={"mom": ["Hi Lincoln! Mommy loves you!", "You're my sweet boy!", "Give Mommy a big hug!", "I love you to the moon and back!", "Peekaboo! I see you!", "Who's my big boy? You are!", "Mommy is so proud of you!", "Can you give me a kiss? Mwah!", "You make me so happy!", "Let's sing a song together!", "Time for a snuggle!", "You're so silly, Lincoln!", "I love your giggles!", "Good job, buddy!", "Let's read a book together!", "You're the best little brother!", "Mommy thinks you're amazing!", "Wow, you're getting so big!", "Do you want to play with Mommy?", "You're my favorite little guy!", "Let's go to the park!", "Can you roar like a lion?", "Mommy's here! Hello!", "Let's count to three! One, two, three!", "I love you, Lincoln!", "You're so brave!", "Big hugs and kisses for you!", "Thank you for being so sweet!", "You are my sunshine!", "Let's play outside!"], "dad": ["Hey buddy! High five!", "Daddy loves you, Lincoln!", "You're my little champ!", "Want a piggyback ride?", "Fist bump! Boom!", "You're getting so strong!", "Let's go play outside!", "Daddy's proud of you, buddy!", "Who's the coolest kid? You are!", "Ready for a tickle attack?", "Let's build a tall tower!", "Vroom vroom! Let's race cars!", "You're my best buddy!", "Big hug for Daddy!", "Let's hit some golf balls together!", "Can you jump? Jump, jump, jump!", "You make Daddy laugh!", "Let's take Sudo for a walk!", "Great job, buddy!", "You're so smart!", "Daddy loves you more than all the stars!", "Let's play hide and seek!", "Can you stomp like a dinosaur?", "I'm gonna get you!", "Let's play the drums! Boom boom!", "You're my little buddy!", "Thanks for being awesome!", "Let's have a dance party!", "Want to fly like an airplane? Whoosh!", "Love you, little man!"], "lily": ["Hi Lincoln! It's Lily!", "Let's play together!", "You're my favorite brother!", "Wanna play tag? You're it!", "I love you, Lincoln!", "Let's build a castle!", "Come play with me!", "You're so funny!", "Let's race! Ready, set, go!", "Can you do a silly dance?", "Let's play hide and seek!", "I'll share my toys with you!", "Give me a high five!", "Let's be superheroes!", "Let's swim like fish!", "You're my best buddy!", "Watch me spin!", "Let's color a picture!", "Hugs for my little brother!", "Let's pretend we're puppies! Woof!", "You did it, Lincoln!", "Let's sing a song!", "Can you count with me? One, two, three!", "I'm the big sister!", "Let's play with Sudo!", "Peekaboo, Lincoln!", "You're so cute!", "Let's have a tea party!", "Race you to the slide!", "Lily loves Lincoln!"], "lincoln": ["That's me! Lincoln!", "I'm Lincoln!", "I'm a big boy!", "I can jump high!", "I love my mommy!", "I love my daddy!", "I love Lily!", "I love Sudo!", "I'm so strong!", "Look at me!", "I can run so fast!", "I like trucks!", "Vroom vroom!", "I'm hungry! Snack please!", "I can swim!", "Roar! I'm a dinosaur!", "I can count! One, two, three!", "Hi! Hi! Hi!", "Let's play!", "I'm so happy!", "Uh oh! Silly me!", "Yay!", "I did it!", "Bubbles! Pop pop pop!", "I love hugs!", "Choo choo! I'm a train!", "Peekaboo!", "I'm a good boy!", "More, more, more!", "High five!"], "sudo": ["Woof! Hi Lincoln!", "Woof woof!", "Arf arf! Let's play!", "Woof! Throw the ball!", "Woof woof! I love you!", "Ruff! I'm Sudo!", "Arf! Can I have a treat?", "Woof! Let's go for a walk!", "Bark bark! Hello!", "Woof! Pet my fluffy ears!", "Arf arf! Wag wag wag!", "Woof! I'm a corgi!", "Ruff ruff! Chase me!", "Woof! Belly rubs please!", "Arf! Lick lick! Kisses!", "Woof woof woof!", "Woof! I'm hungry!", "Ruff! Fetch! Fetch!", "Woof! You're my best friend!", "Arf! I have short little legs!", "Woof! I'm a good boy!", "Bark! Is that a squirrel?", "Woof! Let's run!", "Arf arf! Play with me!", "Woof! Sniff sniff sniff!", "Ruff! I love naps!", "Woof! Wanna shake paws?", "Arf! Zoom zoom zoom!", "Woof! Good morning!", "Woof! Scratch my back please!"]};
 /* ---------- games ---------- */
 const GAMES=[
 {id:'tap',name:'Tap Toys',icon:'🥁',bg:'#ff9f43',intro:'Tap tap tap! Tap the toys!',run(s){
@@ -224,38 +492,8 @@ const GAMES=[
   on(s,'pointerdown',e=>{down=true;scrub(e)});on(s,'pointermove',e=>{if(down)scrub(e)});on(window,'pointerup',()=>down=false);on(window,'pointercancel',()=>down=false);
   mud();
 }},
-{id:'fam',name:'My Family',icon:'👨‍👩‍👧‍👦',bg:'#ffc2dc',intro:'Who is that? Tap a picture!',run(s){
-  let fam=store.get('lincolnFam',null)||DEF_FAM.map(p=>({...p}));const clips={};
-  const loadClips=()=>Promise.all(fam.map(p=>vGet(p.id).then(b=>{if(clips[p.id])URL.revokeObjectURL(clips[p.id].src);if(b){const a=new Audio(URL.createObjectURL(b));a.preload='auto';clips[p.id]=a}else delete clips[p.id]})));
-  clean.push(()=>Object.values(clips).forEach(a=>{a.pause();URL.revokeObjectURL(a.src)}));
-  const picStyle=p=>p.photo?`style="background-image:url('${p.photo}')"`:'';
-  function draw(){s.innerHTML=`<button class="edbtn" aria-label="Grown-ups: hold to edit"><span></span>✏️ Grown-ups: hold</button><div class="fam">${fam.map((p,i)=>`<button class="card" data-i="${i}"><div class="pic" ${picStyle(p)}>${p.photo?'':esc(p.emoji||'🙂')}</div><b>${esc(p.name)}</b></button>`).join('')}</div>`;holdEdit()}
-  function holdEdit(){const b=s.querySelector('.edbtn'),bar=b.firstChild;let t,st;const stop=()=>{cancelAnimationFrame(t);bar.style.width=0};
-    b.addEventListener('pointerdown',()=>{st=performance.now();const f=n=>{const p=(n-st)/1500;bar.style.width=Math.min(100,p*100)+'%';if(p>=1){stop();editor()}else t=requestAnimationFrame(f)};t=requestAnimationFrame(f)});
-    ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop));b.addEventListener('keydown',e=>{if(e.key==='Enter')editor()})}
-  on(s,'pointerdown',e=>{const c=e.target.closest('.card');if(!c||s.querySelector('.ed'))return;const p=fam[c.dataset.i];replay(c,'jump');
-    s.querySelectorAll('.zoom').forEach(z=>z.remove());const z=document.createElement('div');z.className='zoom';if(p.photo)z.style.backgroundImage=`url('${p.photo}')`;else z.textContent=p.emoji||'🙂';s.appendChild(z);setTimeout(()=>z.remove(),1800);
-    const a=clips[p.id];if(a){try{a.currentTime=0;a.play().catch(()=>say(p.say||p.name))}catch(_){say(p.say||p.name)}}else say(p.say||('This is '+p.name+'!'))});
-  const save=()=>{if(!store.set('lincolnFam',fam)){const m=s.querySelector('.msg');if(m)m.textContent='Phone storage is full; that photo could not be saved.'}};
-  function editor(){
-    const ed=document.createElement('div');ed.className='ed';
-    const rows=()=>fam.map((p,i)=>`<div class="row" data-i="${i}"><div class="pic" ${picStyle(p)}>${p.photo?'':esc(p.emoji||'🙂')}</div><div><input type="text" id="n-${esc(p.id)}" data-f="name" value="${esc(p.name)}" aria-label="Name"><input type="text" id="s-${esc(p.id)}" data-f="say" value="${esc(p.say||'')}" placeholder="Words to say out loud" aria-label="Words to say"><div class="btns"><label class="sbtn">📷 Photo<input type="file" accept="image/*" data-f="photo"></label><label class="sbtn">🎤 Voice clip<input type="file" accept="audio/*" data-f="voice"></label>${clips[p.id]?'<button class="sbtn" data-a="test">▶ Play</button><button class="sbtn del" data-a="novoice">No clip</button>':''}<button class="sbtn del" data-a="del">Remove</button></div></div></div>`).join('');
-    const render=()=>{ed.innerHTML=`<h2>Family pictures</h2><p>Add a photo for each person. Each button says the words out loud, or plays a voice clip if you add one (record it in Voice Memos, save it to Files, then pick it here). Saved on this device only.</p><div class="msg"></div>${rows()}<div class="btns" style="margin-top:14px"><button class="sbtn" data-a="add">＋ Add a person</button><button class="sbtn main" data-a="done">Done</button></div>`};
-    render();s.appendChild(ed);
-    ed.addEventListener('change',async e=>{const row=e.target.closest('.row');if(!row)return;const p=fam[row.dataset.i],f=e.target.dataset.f;
-      if(f==='name'||f==='say'){p[f]=e.target.value;save();return}
-      const file=e.target.files&&e.target.files[0];if(!file)return;
-      if(f==='photo'){try{p.photo=await shrink(file);save();render()}catch(_){ed.querySelector('.msg').textContent="That photo couldn't be opened. Try a JPEG or PNG."}}
-      if(f==='voice'){try{await vSet(p.id,file);await loadClips();render()}catch(_){ed.querySelector('.msg').textContent="That voice clip couldn't be saved."}}});
-    ed.addEventListener('click',async e=>{const a=e.target.closest('[data-a]');if(!a)return;const row=a.closest('.row'),p=row&&fam[row.dataset.i];
-      if(a.dataset.a==='done'){ed.remove();draw()}
-      if(a.dataset.a==='add'){fam.push({id:'p'+Date.now(),name:'New person',say:'',emoji:'🙂'});save();render()}
-      if(a.dataset.a==='del'){vDel(p.id);fam.splice(row.dataset.i,1);save();render()}
-      if(a.dataset.a==='test'&&clips[p.id]){clips[p.id].currentTime=0;clips[p.id].play().catch(()=>{})}
-      if(a.dataset.a==='novoice'){await vDel(p.id);await loadClips();render()}});
-  }
-  draw();loadClips();
-}}
+makeSpy({key:'lincolnSpy',base:6,max:12,award:null}),
+makeFam({key:'lincolnFam',db:'lincolnVoices',defs:DEF_FAM,lines:FAMB,intro:'Who is that? Tap a picture!'})
 ];
 
 $('#tiles').innerHTML=GAMES.map(g=>`<button class="tile" data-id="${g.id}" style="background:${g.bg}"><i>${g.icon}</i>${g.name}</button>`).join('');
