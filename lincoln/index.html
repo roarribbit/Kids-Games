@@ -51,7 +51,15 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 .fam-b{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;background:#f4ead9;font:600 15px system-ui}
 .fam-b.del{background:#ffe0e0}.fam-b.main{background:#ff5a5f;color:#fff;font-size:18px}.fam-b input{display:none}
 </style>
-</head><body>
+<style>
+#offline{position:relative;align-self:center;margin-top:12px;min-height:44px;padding:8px 20px;border-radius:22px;background:#fff;overflow:hidden;font:700 16px system-ui;color:#23180f;box-shadow:0 4px 0 rgba(0,0,0,.12);flex:none}
+#offline i{position:absolute;left:0;top:0;bottom:0;width:0;transition:width .3s}#offline span{position:relative}
+#offline.busy i{background:#ffe08a}#offline.ok i{background:#c4f1d6}#offline.bad{background:#ffe0e0}
+#offtoast{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);background:#fff;border-radius:28px;padding:22px 28px;font:800 26px/1.2 'Baloo 2',system-ui;box-shadow:0 12px 40px rgba(0,0,0,.25);z-index:90;text-align:center;max-width:86vw}
+#offtoast[hidden]{display:none}
+</style>
+</head>
+<body>
 
 <style>
 #home{position:fixed;inset:0;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 14px 14px;background:var(--sun)}
@@ -499,11 +507,36 @@ makeFam({key:'lincolnFam',db:'lincolnVoices',defs:DEF_FAM,lines:FAMB,intro:'Who 
 $('#tiles').innerHTML=GAMES.map(g=>`<button class="tile" data-id="${g.id}" style="background:${g.bg}"><i>${g.icon}</i>${g.name}</button>`).join('');
 let cur=null;
 function open(id){const g=GAMES.find(x=>x.id===id);if(!g)return;clean.forEach(f=>f());clean=[];stage.innerHTML='';stage.className='g-'+id;stage.style.background=g.bg;home.hidden=true;stage.hidden=false;back.hidden=false;cur=id;g.run(stage);say(g.intro)}
-function goHome(){clean.forEach(f=>f());clean=[];stage.hidden=true;back.hidden=true;home.hidden=false;stage.innerHTML='';cur=null;hush()}
+function goHome(){if(window.__offReload)setTimeout(window.__offReload,50);clean.forEach(f=>f());clean=[];stage.hidden=true;back.hidden=true;home.hidden=false;stage.innerHTML='';cur=null;hush()}
 $('#tiles').addEventListener('click',e=>{const t=e.target.closest('.tile');if(!t)return;ac();SND.boing();open(t.dataset.id)});
 back.addEventListener('click',()=>{SND.pop();goHome()});
 $('#home h1').addEventListener('click',()=>{ac();say("Lincoln's Play House!")});
-try{if('serviceWorker' in navigator&&/github\.io$|^localhost$/.test(location.hostname))navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{})}catch(e){}
+{const sup='serviceWorker' in navigator&&/github\.io$|^localhost$/.test(location.hostname);
+if(sup){try{
+  const el=document.createElement('button');el.id='offline';el.innerHTML='<i></i><span></span>';home.appendChild(el);
+  const toast=document.createElement('div');toast.id='offtoast';toast.hidden=true;toast.textContent='✅ All set! Ready to play without WiFi';document.body.appendChild(toast);
+  const S={ready:false,known:false,prog:null,failed:false,at:0};let hadCtrl=!!navigator.serviceWorker.controller,wantReload=false,celebrate=false;
+  try{if(sessionStorage.getItem('offCele')){sessionStorage.removeItem('offCele');celebrate=true}}catch(_){}
+  const draw=()=>{let t,c,p=100;const busy=S.prog&&S.prog.done<S.prog.total&&Date.now()-S.at<6000;
+    if(busy){p=Math.floor(S.prog.done/S.prog.total*100);t=(S.ready?'Updating… ':'Saving for offline… ')+p+'%';c='busy'}
+    else if(S.failed){t='Download stopped. Tap to try again';c='bad';p=0}
+    else if(S.ready){t=navigator.onLine?'Ready offline ✓':'Playing offline ✓';c='ok'}
+    else if(S.known){t='Not ready offline yet. Keep it open on WiFi';c='bad';p=0}
+    else{t='Checking offline…';c='busy';p=0}
+    el.className=c;el.querySelector('i').style.width=p+'%';el.querySelector('span').textContent=t};
+  const ask=()=>{const c=navigator.serviceWorker.controller;if(c)c.postMessage('status');else{S.known=true;draw()}};
+  const cheer=()=>{celebrate=false;toast.hidden=false;try{SND.tada()}catch(_){}setTimeout(()=>{toast.hidden=true},4500)};
+  navigator.serviceWorker.addEventListener('message',e=>{const m=e.data||{};
+    if(m.t==='progress'){S.prog=m;S.at=Date.now();S.failed=false;if(m.done>=m.total){celebrate=true;setTimeout(ask,800)}draw()}
+    if(m.t==='failed'){S.failed=true;draw()}
+    if(m.t==='status'){S.known=true;S.ready=m.ready;if(m.ready){S.prog=null;if(celebrate)cheer()}draw()}});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtrl){try{sessionStorage.setItem('offCele','1')}catch(_){}if(home.hidden)wantReload=true;else location.reload()}hadCtrl=true;setTimeout(ask,300)});
+  el.addEventListener('click',()=>{S.failed=false;draw();navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});ask()});
+  addEventListener('online',draw);addEventListener('offline',draw);setInterval(draw,1500);
+  window.__offReload=()=>{if(wantReload){wantReload=false;location.reload()}};
+  navigator.serviceWorker.register('../sw.js',{scope:'../'}).then(r=>{if(r.installing||r.waiting){S.prog=S.prog||{done:0,total:1};S.at=Date.now()}r.update().catch(()=>{})}).catch(()=>{S.failed=true;draw()});
+  ask();draw();
+}catch(e){}}}
 const h=window.claude&&window.claude.hot;
 if(h){h.snapshot(()=>({cur}));h.ready(d=>{if(d&&d.cur)open(d.cur)})}
 }
