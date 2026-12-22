@@ -200,7 +200,17 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 
 /* ---------- sound ---------- */
 let AC;
-const ac=()=>{try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}return AC};
+let acStale=false;
+/* iOS pauses (or "interrupts") web audio when the app is switched away; the context can come back broken.
+   So after any return, the next call makes a fresh context, and every tap resumes it and plays a silent blip to unlock it. */
+const ac=()=>{try{if(AC&&(acStale||AC.state==='closed')){const old=AC;AC=null;try{old.close()}catch(e){}}acStale=false;
+  if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();
+  if(AC.state!=='running')AC.resume().catch(()=>{})}catch(e){}return AC};
+function unlockAudio(){const a=ac();if(!a)return;try{const b=a.createBuffer(1,1,22050),s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.start(0)}catch(e){}}
+['pointerdown','touchend','keydown'].forEach(ev=>addEventListener(ev,unlockAudio,{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(document.hidden){try{hush()}catch(e){}}else acStale=true});
+addEventListener('pageshow',e=>{if(e.persisted)acStale=true});
+addEventListener('focus',()=>{if(AC&&AC.state!=='running')acStale=true});
 function tone(f,d=.15,type='sine',v=.25,to=0,delay=0){const a=ac();if(!a)return;const t=a.currentTime+Math.max(0,delay),o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.05)}
 function noise(d=.2,v=.2,f=1200,delay=0){const a=ac();if(!a)return;const t=a.currentTime+Math.max(0,delay),n=a.sampleRate*d|0,b=a.createBuffer(1,n,a.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=Math.random()*2-1;const s=a.createBufferSource(),fl=a.createBiquadFilter(),g=a.createGain();s.buffer=b;fl.type='bandpass';fl.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl).connect(g).connect(a.destination);s.start(t)}
 const SND={
@@ -620,8 +630,8 @@ makeSpy({key:'lilySpy',base:12,max:22,award:()=>award()}),
   const MOVES=MOVES_;
   s.innerHTML=`<div class="dancer"><i>🎵</i><b>Dance Party!</b></div><div class="dctl"><button class="big" id="dgo">▶ Start the music</button></div>`;
   const d=s.querySelector('.dancer'),btn=s.querySelector('#dgo');let mus=null,n=0,gave=false,tm=null,playing=false;
-  function music(){const a=ac();if(!a)return{stop(){},pause(){}};let next=a.currentTime+.1,step=0,paused=false;const spb=.25,sc=[523,587,659,784,880,1047],bass=[131,131,196,175];
-    const id=setInterval(()=>{while(next<a.currentTime+.3){const dt=next-a.currentTime;if(!paused){const q=step%8;if(q%2===0)tone(150,.2,'sine',.55,45,dt);else noise(.04,.1,7000,dt);if(q===0||q===4)tone(bass[(step>>3)%4],.3,'triangle',.25,0,dt);if(Math.random()<.5)tone(pick(sc),.16,'square',.05,0,dt)}next+=spb;step++}},50);
+  function music(){let a=ac();if(!a)return{stop(){},pause(){}};let next=a.currentTime+.1,step=0,paused=false;const spb=.25,sc=[523,587,659,784,880,1047],bass=[131,131,196,175];
+    const id=setInterval(()=>{const a2=ac();if(a2&&a2!==a){a=a2;next=a.currentTime+.1}while(next<a.currentTime+.3){const dt=next-a.currentTime;if(!paused){const q=step%8;if(q%2===0)tone(150,.2,'sine',.55,45,dt);else noise(.04,.1,7000,dt);if(q===0||q===4)tone(bass[(step>>3)%4],.3,'triangle',.25,0,dt);if(Math.random()<.5)tone(pick(sc),.16,'square',.05,0,dt)}next+=spb;step++}},50);
     return{stop(){clearInterval(id)},pause(p){paused=p}}}
   const set=(i,b,cls)=>{d.innerHTML=`<i>${i}</i><b>${b}</b>`;d.className='dancer '+cls};
   function turn(){if(!playing)return;n++;
